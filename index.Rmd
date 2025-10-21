@@ -1,0 +1,405 @@
+---
+title: "Tugas 1 data visual"
+author: "Taufiqul Hakim, RPL, A320240008, Institut Teknologi Statistika dan Bisnis Muhammadiyah"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    theme: flatly
+    higlight: zenburn
+    toc: true
+    toc_float:
+      collapsed: true
+    df_print: paged
+bibliography: references.bib
+---
+
+# 2.1 Pendahuluan
+
+Tujuan bab ini adalah mengajari Anda bagaimana membuat grafik yang berguna dengan paket ggplot2 secepat mungkin. Anda akan belajar dasar-`ggplot()` bersama beberapa “resep” berguna untuk membuat grafik penting.
+Paket ggplot2 memungkinkan Anda membuat grafik yang kompleks dengan hanya beberapa baris kode karena dibangun atas teori yang kaya, yaitu grammar of graphics. 
+Di bab ini kita akan melewati teori, dan fokus pada praktik — teori akan dibahas di bab-bab selanjutnya. 
+
+* Mengenal data `mpg` yang disertakan dalam ggplot2 (bagian 2.2)
+* Tiga komponen utama dari setiap grafik: data, estetika (aesthetics) dan geoms (bagian 2.3)
+* Bagaimana menambahkan variabel tambahan ke plot dengan estetika (bagian 2.4)
+* Bagaimana menampilkan variabel kategorikal tambahan dalam plot dengan faceting (bagian 2.5)
+* Berbagai jenis geoms yang bisa digunakan untuk membuat berbagai tipe plot (bagian 2.6)
+* Bagaimana memodifikasi sumbu (axes) (bagian 2.7)
+* Hal-hal yang bisa Anda lakukan terhadap objek plot selain hanya menampilkannya, misalnya menyimpannya ke disk (bagian 2.8) 
+
+# 2.2 Data konsumsi bahan bakar (Fuel economy data)
+
+Dalam bab ini kita akan menggunakan satu dataset yang disertakan dengan ggplot2: `mpg`.
+Dataset ini berisi informasi tentang efisiensi bahan bakar (fuel economy) dari model mobil populer di tahun 1999 dan 2008, yang dikumpulkan oleh United States Environmental Protection Agency (EPA). 
+Anda bisa mengakses data ini setelah memuat paket ggplot2:
+
+```{r}
+library(ggplot2)
+mpg
+```
+
+Contoh tampilan awal:
+
+```{css}
+# A tibble: 234 x 11
+ manufacturer model  displ year cyl trans drv cty hwy fl class
+ 1 audi        a4     1.8  1999   4 auto(l5) f   18   29    p compa…
+ 2 … etc
+```
+
+Variabel-variabelnya sebagian besar mudah dipahami:
+
+- `cty` dan `hwy` mencatat jumlah mil per galon (mpg) untuk mengemudi di kota dan jalan raya.
+- `displ` adalah kapasitas mesin (engine displacement) dalam liter.
+- `drv` adalah sistem penggerak: roda depan (f), roda belakang (r), atau empat roda (4).
+- `model` adalah model mobil. Ada 38 model, dipilih karena mendapat edisi baru tiap tahun antara 1999 dan 2008.
+- `class` adalah variabel kategorikal yang menggambarkan “tipe” mobil: dua penumpang (two-seater), SUV, compact, dan lain-lain. 
+  Dataset ini menimbulkan banyak pertanyaan menarik, misalnya: bagaimana kaitan ukuran mesin dengan efisiensi bahan bakar? Apakah beberapa produsen lebih peduli efisiensi bahan bakar dibanding lainnya? Apakah efisiensi tersebut membaik dalam 10 tahun terakhir? Kita akan coba menjawab beberapa dari pertanyaan ini sambil belajar membuat plot dasar dengan ggplot2.
+
+# 2.2.1 Latihan
+
+1. Sebutkan lima fungsi yang bisa Anda pakai untuk mendapatkan informasi lebih lanjut tentang dataset `mpg`.
+2. Bagaimana Anda bisa melihat dataset-lain apa saja yang disertakan dalam ggplot2?
+3. Selain di AS, sebagian besar negara menggunakan konsumsi bahan bakar (jumlah bahan bakar yang digunakan untuk jarak tetap) daripada efisiensi bahan bakar (jarak tempuh dengan jumlah bahan bakar tetap). Bagaimana Anda bisa mengubah `cty` dan `hwy` ke standar Eropa (l/100 km)?
+4. Produsen mana yang memiliki model terbanyak dalam dataset ini? Model mana yang memiliki variasi terbanyak? Apakah jawaban Anda berubah jika Anda menghapus spesifikasi redundan pada sistem penggerak (misalnya “pathfinder 4wd”, “a4 quattro”) dari nama model? 
+
+# 2.3 Komponen kunci (Key components)
+
+Setiap plot yang dibuat dengan ggplot2 terdiri dari tiga komponen utama:
+
+1. Data.
+2. Sekumpulan pemetaan estetika (aesthetic mappings) antara variabel dalam data dan properti visual (misalnya sumbu x, y, warna, bentuk).
+3. Minimal satu layer yang menjelaskan bagaimana tiap observasi akan digambarkan. Layer biasanya dibuat dengan fungsi geom.
+   Contoh sederhana:
+
+```{r}
+ggplot(mpg, aes(x = displ, y = hwy)) +
+  geom_point()
+```
+
+Penjelasan:
+
+- Data: `mpg`
+- Estetika: ukuran mesin (`displ`) dipetakan ke posisi x, efisiensi jalan raya (`hwy`) ke posisi y.
+- Layer: titik (geom_point)
+  
+  Perhatikan struktur pemanggilan fungsi: data dan pemetaan estetika diberikan ke `ggplot()`, kemudian layer ditambahkan dengan tanda `+`. Ini adalah pola penting, dan ketika Anda belajar lebih lanjut tentang ggplot2 Anda akan menyusun plot yang semakin kompleks dengan menambahkan komponen lebih banyak. 
+  Hampir setiap plot memetakan variabel ke `x` dan `y`, sehingga memberi nama estetika bisa melelahkan. Oleh karena itu, dua argumen pertama tak bernama di `aes()` akan dipetakan ke `x` dan `y`. Ini artinya kode ini identik dengan contoh di atas:
+
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point()
+```
+
+Dalam buku ini kita akan menggunakan gaya ini, jadi jangan lupa bahwa dua argumen pertama ke `aes()` adalah `x` dan `y`. Kami sarankan menaruh tiap perintah plot di baris baru agar mudah dipindai saat membaca spesifikasi plot. Dalam bab ini, kadang-kita gunakan satu baris per plot agar lebih mudah melihat perbedaan antar variasi plot. 
+Plot tersebut menunjukkan korelasi kuat: semakin besar ukuran mesin, efisiensi bahan bakar semakin buruk. Ada juga outlier menarik: beberapa mobil dengan mesin besar mempunyai efisiensi bahan bakar lebih baik dari rata-rata. Pertanyaannya: mobil jenis apa mereka? 
+
+# 2.3.1 Latihan
+
+1. Bagaimana Anda menggambarkan hubungan antara `cty` dan `hwy`? Apakah Anda punya kekhawatiran menarik kesimpulan dari plot tersebut? 
+2. Apa yang ditampilkan oleh `ggplot(mpg, aes(model, manufacturer)) + geom_point()`? Apakah itu berguna? Bagaimana Anda bisa memodifikasi data agar lebih informatif? 
+3. Deskripsikan data, pemetaan estetika, dan layer yang digunakan untuk tiap plot berikut (Anda mungkin harus menebak sedikit karena belum melihat semua dataset dan fungsi):
+
+   - `ggplot(mpg, aes(cty, hwy)) + geom_point()`
+   - `ggplot(diamonds, aes(carat, price)) + geom_point()`
+   - `ggplot(economics, aes(date, unemploy)) + geom_line()`
+   - `ggplot(mpg, aes(cty)) + geom_histogram()`
+
+# 2.4 Warna, ukuran, bentuk, dan atribut estetika lainnya
+
+Untuk menambahkan variabel tambahan ke dalam plot, kita bisa menggunakan estetika lain seperti warna, bentuk (shape), ukuran (size). (Catatan: meskipun buku ini menggunakan ejaan British (“colour”), ggplot2 juga menerima ejaan American (“color”).) 
+Contoh pemakaiannya di `aes()`:
+
+- `aes(displ, hwy, colour = class)`
+- `aes(displ, hwy, shape = drv)`
+- `aes(displ, hwy, size = cyl)`
+  
+  ggplot2 akan mengurus detail-konversi data (misalnya elemen ‘f’, ‘r’, ‘4’) ke estetika (misalnya warna merah/kuning/hijau) dengan sebuah *scale*. Ada satu scale untuk tiap pemetaan estetika di plot. Scale tersebut juga bertugas membuat petunjuk (guide), sebuah sumbu atau legenda yang memungkinkan Anda membaca plot, mengubah nilai estetika kembali ke nilai data. Untuk sekarang, kita akan tetap menggunakan scale bawaan dari ggplot2. Anda akan belajar bagaimana menimpanya nanti. 
+  Contoh:
+
+```{r}
+ggplot(mpg, aes(displ, hwy, colour = class)) +
+  geom_point()
+```
+
+([ggplot2-book.org][1])
+Ini memberi tiap titik warna yang sesuai dengan kelas mobilnya. Legenda memungkinkan kita membaca nilai data dari warna, menunjukkan bahwa kelompok mobil dengan efisiensi bahan bakar tinggi untuk ukuran mesin mereka adalah mobil dua-penumpang (two-seaters). ([ggplot2-book.org][1])
+Jika Anda ingin menetapkan estetika ke nilai tetap (tidak melalui pemetaan data), lakukanlah di layer secara langsung di luar `aes()`. Bandingkan dua plot berikut:
+
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point(aes(colour = "blue"))
+
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point(colour = "blue")
+```
+
+Pada plot pertama, nilai `"blue"` dipetakan sebagai data ke warna dan menambahkan legenda. Pada plot kedua, titik-titik diberikan warna biru R langsung. Ini teknik yang penting dan Anda akan mempelajarinya lebih lanjut. 
+Jenis variabel mempengaruhi estetika mana yang cocok: misalnya, warna dan bentuk cocok untuk variabel kategorikal, sedangkan ukuran cocok untuk variabel kontinu. Besarnya data juga mempengaruhi: jika terlalu banyak data, sulit membedakan kelompok berbeda. Salah satu solusi alternatif adalah menggunakan faceting, seperti dijelaskan selanjutnya. 
+Saat menggunakan estetika, lebih sedikit biasanya lebih baik. Sulit melihat hubungan simultan antara warna + bentuk + ukuran, jadi gunakanlah estetika dengan bijak. Alih-alih mencoba membuat satu plot yang sangat kompleks yang menampilkan semuanya sekaligus, coba buat seri plot sederhana yang menceritakan sebuah kisah secara bertahap, memandu pembaca dari “tidak tahu” ke “tahu”. 
+
+# 2.4.1 Latihan
+
+1. Eksperimenlah dengan estetika warna, bentuk, dan ukuran. Apa yang terjadi ketika Anda memetakannya ke nilai kontinu? Bagaimana jika ke kategori? Apa yang terjadi ketika Anda menggunakan lebih dari satu estetika di satu plot? 
+2. Apa yang terjadi jika Anda memetakan variabel kontinu ke estetika bentuk (shape)? Kenapa? Bagaimana jika Anda memetakan `trans` ke shape? Kenapa? 
+3. Bagaimana pengaruh sistem penggerak (`drv`) terhadap efisiensi bahan bakar? Bagaimana pengaruhnya terhadap ukuran mesin dan kelas mobil? 
+
+# 2.5 Faceting
+
+Teknik lain untuk menampilkan variabel kategorikal tambahan dalam plot adalah faceting. Faceting membuat “tabel grafik” dengan mem-split data ke subset-subset dan menampilkan grafik yang sama untuk tiap subset.
+Anda akan belajar lebih tentang faceting nanti, tetapi karena teknik ini sangat berguna maka perlu diketahui sekarang. Ada dua jenis faceting: grid dan wrapped. Wrapped adalah yang paling berguna, jadi kita bahas di sini dulu. 
+Untuk melakukan faceting Anda cukup menambahkan spesifikasi faceting dengan fungsi `facet_wrap(~variabel)` di plot:
+
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point() +
+  facet_wrap(~class)
+```
+
+Anda mungkin bertanya: kapan menggunakan faceting dan kapan menggunakan estetika (seperti warna)? Anda akan belajar lebih tentang keuntungan/kerugiannya nanti.
+
+# 2.5.1 Latihan
+
+1. Apa yang terjadi jika Anda mencoba melakukan faceting dengan variabel kontinu seperti `hwy`? Bagaimana dengan `cyl`? Apa perbedaan kuncinya?
+2. Gunakan faceting untuk menjelajahi hubungan 3-arah antara efisiensi bahan bakar, ukuran mesin, dan jumlah silinder. Bagaimana faceting berdasar jumlah silinder mengubah penilaian Anda atas hubungan antara ukuran mesin dan efisiensi?
+3. Baca dokumentasi untuk `facet_wrap()`. Argumen apa yang bisa Anda gunakan untuk mengontrol berapa baris dan kolom yang muncul dalam output?
+4. Apa yang dilakukan argumen `scales` ke `facet_wrap()`? Kapan Anda mungkin menggunakannya?
+
+# 2.6 Plot geoms
+
+Anda mungkin menebak bahwa dengan mengganti `geom_point()` ke fungsi geom lain, Anda akan mendapatkan tipe plot yang berbeda. Itu tebakan yang bagus! Dalam bagian-bagian berikut Anda akan belajar tentang beberapa geom penting yang disediakan oleh ggplot2. Ini bukan daftar lengkap, tapi harus mencakup tipe plot yang paling sering digunakan. 
+Beberapa contoh geom yang sering dipakai: 
+
+- `geom_smooth()` : memasang kurva pemulusan (smoother) ke data dan menampilkan kurva + interval kepercayaan (standard error).
+- `geom_boxplot()` : membuat plot box-whisker untuk meringkas distribusi titik-titik.
+- `geom_histogram()` dan `geom_freqpoly()` : menampilkan distribusi variabel kontinu.
+- `geom_bar()` : menampilkan distribusi variabel kategorikal.
+- `geom_path()` dan `geom_line()` : menggambar garis antara titik-titik data. Plot garis biasa digunakan untuk data waktu.
+
+# 2.6.1 Menambahkan pemulusan ke plot
+
+Jika Anda punya scatterplot dengan banyak “noise” (data tersebar luas), bisa sulit melihat pola utama. Dalam kasus ini berguna untuk menambahkan garis pemulusan menggunakan `geom_smooth()`:
+
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point() +
+  geom_smooth()
+```
+
+Yang dihasilkan: scatterplot dengan kurva halus, termasuk interval kepercayaan di abu-abu. 
+Argumen penting untuk `geom_smooth()` adalah `method`, yang memungkinkan Anda memilih jenis model yang digunakan untuk mem-fit kurva pemulusan: 
+
+- `method = "loess"` (default untuk n kecil) menggunakan regresi lokal loess. Kelengkungan garis dikontrol oleh parameter `span` (rentang 0 hingga 1).
+  Contoh:
+
+```{r}
+  geom_smooth(span = 0.2)
+  geom_smooth(span = 1)
+```
+
+  
+- Loess tidak cocok untuk dataset besar (kompleksitas O(n²) dalam memori), sehingga alternatif dipakai bila n > 1000.
+- `method = "gam"` (generalised additive model) dari paket mgcv. Contoh: `formula = y ~ s(x)` atau `y ~ s(x, bs = "cs")`. 
+- `method = "lm"` : model linier, menghasilkan garis terbaik (best-fit line).
+- `method = "rlm"` : mirip `lm`, tapi memakai algoritma yang robust agar outlier tidak terlalu mempengaruhi garis. Paket MASS.
+
+# 2.6.2 Boxplots dan titik yang dijitter (jittered points)
+
+Ketika data Anda terdiri dari variabel kategorikal dan satu atau lebih variabel kontinu, Anda mungkin tertarik melihat bagaimana nilai variabel kontinu tersebut bervariasi antar level dari variabel kategorikal. Contoh: kita ingin melihat bagaimana efisiensi bahan bakar (`hwy`) bervariasi dalam mobil yang mempunyai jenis sistem penggerak (`drv`) yang sama. Kita bisa mulai dengan scatterplot:
+
+```{r}
+ggplot(mpg, aes(drv, hwy)) +
+  geom_point()
+```
+
+Karena ada sedikit nilai unik dari `drv` dan `hwy`, banyak titik yang bertumpuk (overplotting). Sulit melihat distribusi. Tiga teknik yang membantu:
+
+- Jittering: `geom_jitter()` — menambahkan sedikit noise acak agar titik tidak persis tumpang tindih. 
+- Boxplot: `geom_boxplot()` — meringkas distribusi dengan statistik ringkas (median, kuartil, dll) 
+- Violin plot: `geom_violin()` — menunjukkan estimasi densitas distribusi, menyoroti bagian yang lebih padat dari data. 
+  Contoh penggunaan:
+
+```{r}
+ggplot(mpg, aes(drv, hwy)) + geom_jitter()
+ggplot(mpg, aes(drv, hwy)) + geom_boxplot()
+ggplot(mpg, aes(drv, hwy)) + geom_violin()
+```
+
+Setiap metode punya kelebihan & kekurangan: boxplot merangkum data dengan lima angka saja; jitter menunjukkan semua titik tapi hanya efektif jika dataset relatif kecil; violin plot memberi tampilan paling kaya, tapi mengandalkan estimasi densitas yang bisa sulit ditafsirkan. 
+Untuk `geom_jitter()`, Anda bisa mengontrol estetika seperti ukuran (size), warna (colour), bentuk (shape) seperti titik biasa. Untuk `geom_boxplot()` dan `geom_violin()`, Anda bisa mengontrol warna garis (outline colour) atau warna isian (fill). 
+
+# 2.6.3 Histogram dan frekuensi poligon (frequency polygons)
+
+Histogram dan frequency polygons menampilkan distribusi dari variabel numeric tunggal. Mereka memberi informasi lebih banyak tentang distribusi satu kelompok dibanding boxplot, tapi membutuhkan ruang lebih banyak.
+Contoh:
+
+```{r}
+ggplot(mpg, aes(hwy)) + geom_histogram()
+ggplot(mpg, aes(hwy)) + geom_freqpoly()
+```
+
+Keduanya bekerja sama: data dibagi ke dalam bin (interval) lalu dihitung jumlah observasi tiap bin. Perbedaan hanya pada tampilan: histogram menggunakan batang (bars), frequency polygon menggunakan garis (lines). 
+Anda bisa mengontrol lebar bin dengan argumen `binwidth` (jika ingin bin yang tak sama jaraknya, bisa pakai `breaks`). Sangat penting untuk bereksperimen dengan bin width. Default hanya membagi ke 30 bin, yang mungkin bukan pilihan terbaik. Anda harus mencoba berbagai bin width, dan mungkin memerlukan beberapa bin width untuk menceritakan kisah data Anda secara utuh.
+Contoh:
+
+```{r}
+ggplot(mpg, aes(hwy)) +
+  geom_freqpoly(binwidth = 2.5)
+
+ggplot(mpg, aes(hwy)) +
+  geom_freqpoly(binwidth = 1)
+```
+
+Alternatif dari frequency polygon adalah density plot: `geom_density()`. Hati-hati menggunakan density: dibanding frequency polygon, density lebih sulit ditafsirkan karena komputasi yang mendasarinya lebih kompleks. Juga membuat asumsi yang tidak selalu benar untuk semua data: bahwa distribusi bersambung (continuous), tidak terikat (unbounded), dan mulus (smooth). 
+Untuk membandingkan distribusi dari sub-kelompok yang berbeda, Anda bisa memetakan variabel kategorik ke estetika `fill` (untuk histogram) atau `colour` (untuk frequency polygon). Lebih mudah menggunakan frequency polygon karena tugas persepsi lebih sederhana. Anda juga bisa menggunakan faceting: ini membuat perbandingan agak lebih sulit, tapi lebih mudah melihat distribusi tiap kelompok secara terpisah. 
+Contoh penggunaan:
+
+```{r}
+ggplot(mpg, aes(displ, colour = drv)) +
+  geom_freqpoly(binwidth = 0.5)
+
+ggplot(mpg, aes(displ, fill = drv)) +
+  geom_histogram(binwidth = 0.5) +
+  facet_wrap(~drv, ncol = 1)
+```
+
+# 2.6.4 Diagram batang (Bar charts)
+
+Analogi kategori dari histogram adalah diagram batang (`geom_bar()`). Penggunaannya mudah:
+
+```{r}
+ggplot(mpg, aes(manufacturer)) +
+  geom_bar()
+```
+
+
+(Tanda: Anda akan belajar bagaimana memperbaiki label di bab mendatang.) 
+Diagram batang bisa membingungkan karena ada dua bentuk yang cukup berbeda namun sama‐sama sering disebut bar chart. Bentuk di atas mengasumsikan Anda memiliki data yang belum diringkas (unsummarised), dan tiap observasi menyumbang satu unit ke tinggi tiap batang. Bentuk lain digunakan untuk data yang sudah diringkas. Misalnya, Anda mungkin punya data tiga obat dengan efek rata-rata masing-masing:
+
+```{r}
+drugs <- data.frame(
+  drug = c("a", "b", "c"),
+  effect = c(4.2, 9.7, 6.1)
+)
+```
+
+Untuk menampilkan data yang sudah diringkas ini, Anda perlu memberitahu `geom_bar()` agar tidak menjalankan stat default yang melakukan bin dan count data. Namun, para penulis berpendapat bahwa lebih baik menggunakan `geom_point()` dalam kasus data ringkas karena titik memakan ruang lebih sedikit daripada batang, dan tidak mensyaratkan bahwa sumbu y dimulai dari 0.
+Contoh:
+
+```{r}
+ggplot(drugs, aes(drug, effect)) +
+  geom_bar(stat = "identity")
+
+ggplot(drugs, aes(drug, effect)) +
+  geom_point()
+```
+# 2.6.5 Deret waktu (Time series) dengan plot garis dan path
+
+Plot garis dan path biasanya digunakan untuk data deret waktu (time series). Plot garis menghubungkan titik dari kiri ke kanan, sedangkan path menghubungkan titik dalam urutan dataset (artinya plot path bisa bergerak dalam arah mana pun). Plot garis umumnya punya waktu di sumbu x, menunjukkan bagaimana satu variabel berubah dari waktu ke waktu. Path plot menunjukkan bagaimana dua variabel berubah secara simultan dari waktu ke waktu, dengan waktu disandikan di bagaimana titik-titik terhubung. 
+Karena variabel tahun dalam dataset `mpg` hanya memiliki dua nilai, penulis menggunakan dataset lain (`economics`) yang berisi data ekonomi AS selama ~40 tahun. Contoh dua plot deret waktu dari dataset tersebut menggunakan `geom_line()`: satu menampilkan tingkat pengangguran (unemployment) dari waktu ke waktu, yang lain menampilkan median minggu menganggur. 
+
+```{r}
+ggplot(economics, aes(date, unemploy / pop)) +
+  geom_line()
+
+ggplot(economics, aes(date, uempmed)) +
+  geom_line()
+```
+
+Kita bisa lihat bahwa variabel-variabel tersebut berbeda, khususnya di puncak terakhir: tingkat pengangguran rendah dibanding puncak-sebelumnya, tapi lama pengangguran (weeks unemployed) tinggi. 
+Untuk melihat hubungan lebih detail, kita bisa menggambar kedua deret waktu pada plot yang sama. Kita bisa membuat scatterplot tingkat pengangguran vs lama pengangguran, tapi maka kita kehilangan evolusi waktu. Solusinya: gabungkan titik-titik berdasar waktu dengan segmen garis, menjadi plot path. Karena banyak garis saling bersilangan, arah waktu dalam plot pertama tidak mudah dilihat. Dalam plot kedua, kita memberi warna pada titik agar arah waktu lebih jelas. 
+Contoh:
+
+```{r}
+ggplot(economics, aes(unemploy / pop, uempmed)) +
+  geom_path() +
+  geom_point()
+
+year <- function(x) as.POSIXlt(x)$year + 1900
+
+ggplot(economics, aes(unemploy / pop, uempmed)) +
+  geom_path(colour = "grey50") +
+  geom_point(aes(colour = year(date)))
+```
+
+Kita bisa lihat bahwa tingkat pengangguran dan lama pengangguran sangat berkorelasi, tapi dalam beberapa tahun terakhir lama pengangguran meningkat relatif terhadap tingkat pengangguran.
+Dengan data longitudinal, sering kali Anda ingin menampilkan banyak deret waktu pada satu plot, tiap deret mewakili satu individu. Untuk melakukan ini, Anda perlu memetakan estetika `group` ke variabel yang mengkode keanggotaan kelompok tiap observasi. Ini dijelaskan lebih lanjut di bab selanjutnya.
+
+# 2.6.6 Latihan
+
+1. Apa masalah dengan plot yang dibuat oleh `ggplot(mpg, aes(cty, hwy)) + geom_point()`? Geom mana dari yang telah dijelaskan di atas yang paling efektif untuk mengatasi masalah tersebut? 
+2. Salah satu tantangan dengan `ggplot(mpg, aes(class, hwy)) + geom_boxplot()` adalah bahwa urutan `class` alfabetis, yang tidak terlalu berguna. Bagaimana Anda bisa mengubah level faktor agar lebih informatif? Daripada mengubah faktor secara manual, Anda bisa menggunakan: `ggplot(mpg, aes(reorder(class, hwy), hwy)) + geom_boxplot()`. Apa yang dilakukan fungsi `reorder()`? Baca dokumentasinya.
+3. Jelajahi distribusi variabel `carat` dalam dataset `diamonds`. Berapa `binwidth` yang paling mengungkap pola menarik? 
+4. Jelajahi distribusi variabel `price` dalam data `diamonds`. Bagaimana distribusinya bervariasi menurut `cut`? (
+5. Sekarang Anda tahu (setidaknya) tiga cara untuk membandingkan distribusi sub-kelompok: `geom_violin()`, `geom_freqpoly()` dan estetika warna, atau `geom_histogram()` dan faceting. Apa kelebihan dan kekurangan tiap pendekatan? Pendekatan lain apa yang bisa Anda coba? 
+6. Baca dokumentasi untuk `geom_bar()`. Apa yang dilakukan estetika `weight`?
+7. Dengan teknik yang telah dibahas, ciptakan tiga cara untuk memvisualisasikan distribusi kategorikal 2D. Coba visualisasikan distribusi `model` dan `manufacturer`, `trans` dan `class`, serta `cyl` dan `trans`. 
+
+# 2.7 Memodifikasi sumbu (Modifying the axes)
+
+Anda akan mempelajari opsi penuh pada bab-selanjutnya, tapi dua fungsi pembantu yang berguna memungkinkan Anda melakukan modifikasi paling umum: `xlab()` dan `ylab()` untuk mengubah label sumbu x dan y: (
+Contoh:
+
+```{r}
+ggplot(mpg, aes(cty, hwy)) +
+  geom_point(alpha = 1/3) +
+  xlab("city driving (mpg)") +
+  ylab("highway driving (mpg)")
+```
+
+Untuk menghilangkan label sumbu cukup gunakan `NULL`:
+
+```{r}
+# … + xlab(NULL) + ylab(NULL)
+```
+
+Fungsi `xlim()` dan `ylim()` mengubah batas (limits) sumbu:
+
+```{r}
+ggplot(mpg, aes(drv, hwy)) +
+  geom_jitter(width = 0.25) +
+  xlim("f", "r") +
+  ylim(20, 30)
+```
+
+Jika untuk skala kontinu dan Anda hanya ingin menetapkan satu limit, gunakan `NA` untuk limit yang lain:
+
+```{r}
+# … + ylim(NA, 30)
+```
+
+Mengubah batas sumbu akan membuat nilai di luar jangkauan menjadi `NA`. Anda bisa menonaktifkan peringatan dengan `na.rm = TRUE`, tapi harus berhati-hati: jika plot Anda menghitung statistik ringkasan (misalnya rata-rata), konversi ke `NA` terjadi sebelum statistik dihitung, dan bisa menghasilkan hasil yang tak diinginkan. 
+
+# 2.8 Output
+
+Sebagian besar waktu Anda membuat objek plot dan langsung menampilkannya, tapi Anda juga bisa menyimpan objek plot ke variabel dan memanipulasinya:
+
+```{r}
+p <- ggplot(mpg, aes(displ, hwy, colour = factor(cyl))) +
+      geom_point()
+```
+
+Setelah Anda punya objek plot (`p`), ada beberapa hal yang bisa Anda lakukan:
+
+* Render ke layar dengan `print(p)`. Ini terjadi otomatis saat bekerja interaktif, tapi di dalam loop atau fungsi Anda harus memanggil `print()` sendiri.
+
+```{r}
+  print(p)
+```
+- Simpan ke disk dengan `ggsave()`. Dijelaskan lebih lanjut di bab 17.5. 
+
+```{r}
+  ggsave("plot.png", p, width = 5, height = 5)
+```
+* Deskripsikan secara singkat struktur objek plot dengan `summary(p)`.
+
+```{r}
+  summary(p)
+  #> data: manufacturer, model, displ, year, cyl, trans, drv, cty, hwy, fl, class [234 x 11]
+  #> mapping: x = ~displ, y = ~hwy, colour = ~factor(cyl)
+  #> faceting: <empty>
+  #> -----------------------------------
+  #> geom_point: na.rm = FALSE
+  #> stat_identity: na.rm = FALSE
+  #> position_identity
+```
